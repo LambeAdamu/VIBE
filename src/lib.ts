@@ -63,9 +63,14 @@ export async function syncNow(): Promise<void> {
   if (inApp) await invoke("sync_now");
 }
 
-/** Sizes the window to its content (CSS px), anchored to the top-right. */
+/** Sizes the window to its content (CSS px), growing away from the nearest screen edges. */
 export async function fitWindow(width: number, height: number): Promise<void> {
   if (inApp) await invoke("fit_window", { width, height });
+}
+
+/** Quits Vibe entirely (tracking stops until it is started again). */
+export async function quitApp(): Promise<void> {
+  if (inApp) await invoke("quit_app");
 }
 
 /** Made-up data so the UI can be worked on in a browser with `npm run dev`. */

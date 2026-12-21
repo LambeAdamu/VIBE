@@ -70,8 +70,10 @@ fn sync_now(state: tauri::State<AppState>) {
     state.last_sync.store(chrono::Utc::now().timestamp_millis(), Ordering::Relaxed);
 }
 
-/// Resizes the window to fit its content (logical px), keeping its right edge
-/// and top where they are so it stays anchored to the top-right corner.
+/// Resizes the window to fit its content (logical px). Like a context menu, it
+/// grows away from the screen edges it is closest to: the corner nearest to
+/// them stays put, so near the bottom it opens upward, near the left it opens
+/// rightward, and so on. The result is kept inside the monitor's work area.
 #[tauri::command]
 fn fit_window(window: WebviewWindow, width: f64, height: f64) -> Result<(), String> {
     // The page lays out in unzoomed CSS px; the window is that times ZOOM.
@@ -79,18 +81,44 @@ fn fit_window(window: WebviewWindow, width: f64, height: f64) -> Result<(), Stri
     let scale = window.scale_factor().map_err(|e| e.to_string())?;
     let pos = window.outer_position().map_err(|e| e.to_string())?;
     let size = window.outer_size().map_err(|e| e.to_string())?;
+    let (ow, oh) = (size.width as i32, size.height as i32);
     let nw = (w * scale).round() as i32;
     let nh = (h * scale).round() as i32;
-    if size.width as i32 == nw && size.height as i32 == nh {
+    if ow == nw && oh == nh {
         return Ok(());
     }
-    let mut x = pos.x + size.width as i32 - nw;
+
+    let (mut x, mut y) = (pos.x, pos.y);
     if let Ok(Some(m)) = window.current_monitor() {
-        x = x.max(m.position().x + (MARGIN * scale) as i32);
+        // Work area excludes the taskbar.
+        let a = m.work_area();
+        let (ax, ay) = (a.position.x, a.position.y);
+        let (aw, ah) = (a.size.width as i32, a.size.height as i32);
+
+        // Which half of the screen is the window's centre in?
+        let right = 2 * pos.x + ow >= 2 * ax + aw;
+        let bottom = 2 * pos.y + oh >= 2 * ay + ah;
+        if right {
+            x = pos.x + ow - nw; // keep right edge, grow left
+        }
+        if bottom {
+            y = pos.y + oh - nh; // keep bottom edge, grow up
+        }
+
+        // Never spill off the work area.
+        x = x.min(ax + aw - nw).max(ax);
+        y = y.min(ay + ah - nh).max(ay);
     }
+
     window.set_size(PhysicalSize::new(nw as u32, nh as u32)).map_err(|e| e.to_string())?;
-    window.set_position(PhysicalPosition::new(x, pos.y)).map_err(|e| e.to_string())?;
+    window.set_position(PhysicalPosition::new(x, y)).map_err(|e| e.to_string())?;
     Ok(())
+}
+
+/// Quits Vibe entirely, like "Quit Vibe" in the tray menu.
+#[tauri::command]
+fn quit_app(app: AppHandle) {
+    app.exit(0);
 }
 
 fn place_top_right(window: &WebviewWindow) {
@@ -190,7 +218,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_days, get_status, sync_now, fit_window])
+        .invoke_handler(tauri::generate_handler![get_days, get_status, sync_now, fit_window, quit_app])
         .run(tauri::generate_context!())
         .expect("error while running Vibe");
 }
