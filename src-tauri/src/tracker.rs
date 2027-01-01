@@ -32,7 +32,7 @@ const TERMINALS: [&str; 12] = [
 pub fn classify(exe: &str, title: &str) -> Option<&'static str> {
     match exe {
         "claude.exe" => Some("claude"),
-        "cursor.exe" => Some("cursor"),
+        "grok bot.exe" => Some("grokbot"),
         e if TERMINALS.contains(&e) => {
             let t = title.to_lowercase();
             if t.contains("opencode") {
@@ -141,7 +141,8 @@ mod tests {
     #[test]
     fn recognises_tools() {
         assert_eq!(classify("claude.exe", "Claude"), Some("claude"));
-        assert_eq!(classify("cursor.exe", "main.rs - vibe - Cursor"), Some("cursor"));
+        assert_eq!(classify("cursor.exe", "main.rs - vibe - Cursor"), None);
+        assert_eq!(classify("grok bot.exe", "Grok Bot"), Some("grokbot"));
         assert_eq!(classify("windowsterminal.exe", "opencode"), Some("opencode"));
         assert_eq!(classify("pwsh.exe", "\u{2733} Fix login bug"), Some("claude"));
         assert_eq!(classify("windowsterminal.exe", "PowerShell"), None);

@@ -2,13 +2,13 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   TOOLS, TOOL_COLORS, Theme, DayMap, Status,
   at, addDays, startOfDay, dayKey, short, fmt, mix, sumRange,
-  loadDays, loadStatus, syncNow, fitWindow,
+  loadDays, loadStatus, syncNow, fitWindow, quitApp,
 } from "./lib";
 import { Icon } from "./icons";
 
 type View = "week" | "year";
 const VIEW_WIDTH: Record<View, number> = { week: 420, year: 840 };
-const MINI_WIDTH = 236;
+const MINI_WIDTH = 276;
 type Range = "4M" | "6M" | "1Y";
 const RANGES: Range[] = ["4M", "6M", "1Y"];
 const RANGE_WEEKS: Record<Range, number> = { "4M": 17, "6M": 26, "1Y": 53 };
@@ -67,7 +67,7 @@ export default function App() {
   useEffect(() => localStorage.setItem("vibe.mini", mini ? "1" : "0"), [mini]);
 
   // The window always takes the exact size of what is shown, so there is
-  // never empty space and it stays anchored to the top-right corner.
+  // never empty space; it opens away from the screen edges it sits near.
   const boxRef = useRef<HTMLDivElement>(null);
   const width = mini ? MINI_WIDTH : VIEW_WIDTH[view];
   useLayoutEffect(() => {
@@ -103,8 +103,8 @@ export default function App() {
     };
   }, [view, year, today.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const totals = [0, 1, 2].map((i) => sumRange(days, i, period.from, period.to));
-  const prevTotals = [0, 1, 2].map((i) => sumRange(days, i, period.prevFrom, period.prevTo));
+  const totals = TOOLS.map((_, i) => sumRange(days, i, period.from, period.to));
+  const prevTotals = TOOLS.map((_, i) => sumRange(days, i, period.prevFrom, period.prevTo));
   const total = totals.reduce((a, b) => a + b, 0);
   const prevTotal = prevTotals.reduce((a, b) => a + b, 0);
   const delta = prevTotal ? Math.round((total / prevTotal - 1) * 100) : null;
@@ -155,11 +155,11 @@ export default function App() {
     const mins = Math.floor((now.getTime() - status.lastSyncMs) / 60_000);
     return mins < 1 ? "Synced just now" : `Synced ${mins}m ago`;
   })();
-  const currentIdx = status?.current ? ["claude", "cursor", "opencode"].indexOf(status.current) : -1;
+  const currentIdx = status?.current ? ["claude", "opencode", "grokbot"].indexOf(status.current) : -1;
 
   if (mini) {
     const ws = addDays(today, -((today.getDay() + 6) % 7));
-    const weekTotal = [0, 1, 2].reduce((s, i) => s + sumRange(days, i, ws, today), 0);
+    const weekTotal = TOOLS.reduce((s, _, i) => s + sumRange(days, i, ws, today), 0);
     return (
       <div ref={boxRef} className={`app mini ${theme}`} style={{ width }} data-tauri-drag-region>
         <Logo />
@@ -171,6 +171,9 @@ export default function App() {
           style={{ background: currentIdx >= 0 ? colors[currentIdx] : "var(--empty)" }} />
         <button className="icon-btn" aria-label="Expand Vibe" title="Expand" onClick={() => setMini(false)}>
           <Icon name="expand" size={15} />
+        </button>
+        <button className="icon-btn close-btn" aria-label="Quit Vibe" title="Quit Vibe" onClick={quitApp}>
+          <Icon name="close" size={15} />
         </button>
       </div>
     );
@@ -216,6 +219,9 @@ export default function App() {
           </button>
           <button className="icon-btn" aria-label="Minimize Vibe" title="Minimize" onClick={() => { setCellInfo(null); setMini(true); }}>
             <Icon name="minus" size={16} />
+          </button>
+          <button className="icon-btn close-btn" aria-label="Quit Vibe" title="Quit Vibe" onClick={quitApp}>
+            <Icon name="close" size={16} />
           </button>
         </div>
       </div>

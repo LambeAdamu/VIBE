@@ -1,13 +1,13 @@
 import { invoke } from "@tauri-apps/api/core";
 
-export const TOOLS = ["Claude", "Cursor", "Opencode"] as const;
+export const TOOLS = ["Claude", "Opencode", "Grok Bot"] as const;
 export type Theme = "dark" | "light";
 export const TOOL_COLORS: Record<Theme, string[]> = {
-  dark: ["#E8742F", "#3B82F6", "#22C55E"],
-  light: ["#D9601C", "#2563EB", "#16A34A"],
+  dark: ["#E8742F", "#22C55E", "#EC4899"],
+  light: ["#D9601C", "#16A34A", "#DB2777"],
 };
 
-/** Minutes per tool (Claude, Cursor, Opencode) for one local date. */
+/** Minutes per tool (same order as TOOLS) for one local date. */
 export type Day = [number, number, number];
 export type DayMap = Map<string, Day>;
 
@@ -47,11 +47,11 @@ export const inApp = typeof window !== "undefined" && "__TAURI_INTERNALS__" in w
 
 export async function loadDays(from: Date, to: Date): Promise<DayMap> {
   if (!inApp) return sampleDays(from, to);
-  const rows = await invoke<{ date: string; claude: number; cursor: number; opencode: number }[]>("get_days", {
+  const rows = await invoke<{ date: string; claude: number; opencode: number; grokbot: number }[]>("get_days", {
     from: dayKey(from),
     to: dayKey(to),
   });
-  return new Map(rows.map((r) => [r.date, [r.claude, r.cursor, r.opencode] as Day]));
+  return new Map(rows.map((r) => [r.date, [r.claude, r.opencode, r.grokbot] as Day]));
 }
 
 export async function loadStatus(): Promise<Status> {
@@ -63,9 +63,14 @@ export async function syncNow(): Promise<void> {
   if (inApp) await invoke("sync_now");
 }
 
-/** Sizes the window to its content (CSS px), anchored to the top-right. */
+/** Sizes the window to its content (CSS px), growing away from the nearest screen edges. */
 export async function fitWindow(width: number, height: number): Promise<void> {
   if (inApp) await invoke("fit_window", { width, height });
+}
+
+/** Quits Vibe entirely (tracking stops until it is started again). */
+export async function quitApp(): Promise<void> {
+  if (inApp) await invoke("quit_app");
 }
 
 /** Made-up data so the UI can be worked on in a browser with `npm run dev`. */
@@ -79,9 +84,9 @@ function sampleDays(from: Date, to: Date): DayMap {
     const k = Math.round(d.getTime() / 86400000);
     const weekend = d.getDay() === 0 || d.getDay() === 6;
     const day = [0, 1, 2].map((ti) => {
-      const use = [0.8, 0.6, 0.45][ti] * (weekend ? 0.45 : 1);
+      const use = [0.8, 0.45, 0.4][ti] * (weekend ? 0.45 : 1);
       if (rand(k * 3 + ti * 101) > use) return 0;
-      return Math.round(rand(k * 7 + ti * 13 + 5) * [5, 4, 2.5][ti] * 12) * 5 + 15;
+      return Math.round(rand(k * 7 + ti * 13 + 5) * [5, 2.5, 2][ti] * 12) * 5 + 15;
     }) as Day;
     out.set(dayKey(d), day);
   }

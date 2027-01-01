@@ -56,7 +56,8 @@ pub fn set_meta(c: &Connection, key: &str, value: &str) -> rusqlite::Result<()> 
 pub fn days(c: &Connection, from: &str, to: &str) -> rusqlite::Result<Vec<(String, i64, i64, i64)>> {
     let mut st = c.prepare(
         "SELECT date(minute * 60, 'unixepoch', 'localtime') AS d,
-                SUM(tool = 'claude'), SUM(tool = 'cursor'), SUM(tool = 'opencode')
+                SUM(tool = 'claude'), SUM(tool = 'opencode'),
+                SUM(tool = 'grokbot')
          FROM minutes
          WHERE d BETWEEN ?1 AND ?2
          GROUP BY d ORDER BY d",
