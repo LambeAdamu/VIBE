@@ -30,8 +30,8 @@ struct AppState {
 struct DayRow {
     date: String,
     claude: i64,
-    cursor: i64,
     opencode: i64,
+    grokbot: i64,
 }
 
 #[derive(Serialize)]
@@ -49,7 +49,7 @@ fn get_days(state: tauri::State<AppState>, from: String, to: String) -> Result<V
     let rows = db::days(&c, &from, &to).map_err(|e| e.to_string())?;
     Ok(rows
         .into_iter()
-        .map(|(date, claude, cursor, opencode)| DayRow { date, claude, cursor, opencode })
+        .map(|(date, claude, opencode, grokbot)| DayRow { date, claude, opencode, grokbot })
         .collect())
 }
 

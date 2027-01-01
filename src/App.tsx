@@ -103,8 +103,8 @@ export default function App() {
     };
   }, [view, year, today.getTime()]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const totals = [0, 1, 2].map((i) => sumRange(days, i, period.from, period.to));
-  const prevTotals = [0, 1, 2].map((i) => sumRange(days, i, period.prevFrom, period.prevTo));
+  const totals = TOOLS.map((_, i) => sumRange(days, i, period.from, period.to));
+  const prevTotals = TOOLS.map((_, i) => sumRange(days, i, period.prevFrom, period.prevTo));
   const total = totals.reduce((a, b) => a + b, 0);
   const prevTotal = prevTotals.reduce((a, b) => a + b, 0);
   const delta = prevTotal ? Math.round((total / prevTotal - 1) * 100) : null;
@@ -155,11 +155,11 @@ export default function App() {
     const mins = Math.floor((now.getTime() - status.lastSyncMs) / 60_000);
     return mins < 1 ? "Synced just now" : `Synced ${mins}m ago`;
   })();
-  const currentIdx = status?.current ? ["claude", "cursor", "opencode"].indexOf(status.current) : -1;
+  const currentIdx = status?.current ? ["claude", "opencode", "grokbot"].indexOf(status.current) : -1;
 
   if (mini) {
     const ws = addDays(today, -((today.getDay() + 6) % 7));
-    const weekTotal = [0, 1, 2].reduce((s, i) => s + sumRange(days, i, ws, today), 0);
+    const weekTotal = TOOLS.reduce((s, _, i) => s + sumRange(days, i, ws, today), 0);
     return (
       <div ref={boxRef} className={`app mini ${theme}`} style={{ width }} data-tauri-drag-region>
         <Logo />
